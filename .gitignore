@@ -40,7 +40,6 @@ out/
 
 # Vercel
 .vercel
-.vercel.json
 
 # TypeScript
 *.tsbuildinfo
