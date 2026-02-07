@@ -10,7 +10,12 @@ const TIMEOUT = 10000 // 10 seconds
 const MEMORY_LIMIT = "128m"
 const CPU_LIMIT = "0.5"
 
-const LANGUAGE_CONFIG = {
+const LANGUAGE_CONFIG: Record<string, {
+  image: string;
+  ext: string;
+  cmd: (file: string) => string;
+  filename?: string;
+}> = {
   javascript: {
     image: "node:18-alpine",
     ext: "js",

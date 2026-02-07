@@ -8,8 +8,8 @@ export function useWebRTC(roomId: string, userId: string) {
   const [isVideoOff, setIsVideoOff] = useState(false)
   const [isScreenSharing, setIsScreenSharing] = useState(false)
   
-  const socketRef = useRef<any>()
-  const peerRef = useRef<RTCPeerConnection>()
+  const socketRef = useRef<any>(null)
+  const peerRef = useRef<RTCPeerConnection | null>(null)
   const localVideoRef = useRef<HTMLVideoElement>(null)
   const remoteVideoRef = useRef<HTMLVideoElement>(null)
 

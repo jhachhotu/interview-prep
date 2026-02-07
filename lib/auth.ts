@@ -1,15 +1,12 @@
-import NextAuth from "next-auth"
+import NextAuth, { type AuthOptions } from "next-auth"
 import Google from "next-auth/providers/google"
-import GitHub from "next-auth/providers/github"
 import Credentials from "next-auth/providers/credentials"
-import { PrismaAdapter } from "@auth/prisma-adapter"
 import { prisma } from "./prisma"
 import bcrypt from "bcryptjs"
 import { z } from "zod"
 
-const authOptions = {
-  adapter: PrismaAdapter(prisma),
-  session: { strategy: "jwt" as const },
+export const authOptions: AuthOptions = {
+  session: { strategy: "jwt" },
   pages: {
     signIn: "/login",
   },
@@ -43,10 +40,36 @@ const authOptions = {
     }),
   ],
   callbacks: {
-    async jwt({ token, user }: any) {
-      if (user) {
-        token.role = user.role
-        token.id = user.id
+    async signIn({ user, account, profile }: any) {
+      if (account?.provider === "google") {
+        try {
+          const existingUser = await prisma.user.findUnique({ where: { email: user.email! } })
+          if (!existingUser) {
+            await prisma.user.create({
+              data: {
+                email: user.email!,
+                name: user.name || profile?.name,
+                image: user.image,
+                role: "INTERVIEWER",
+              },
+            })
+          }
+        } catch (error) {
+          console.error("SignIn error:", error)
+          return false
+        }
+      }
+      return true
+    },
+    async jwt({ token, user, account }: any) {
+      if (user || account?.provider === "google") {
+        const dbUser = await prisma.user.findUnique({ 
+          where: { email: token.email! } 
+        })
+        if (dbUser) {
+          token.role = dbUser.role
+          token.id = dbUser.id
+        }
       }
       return token
     },
@@ -56,6 +79,14 @@ const authOptions = {
         session.user.id = token.id
       }
       return session
+    },
+    async redirect({ url, baseUrl }: any) {
+      if (url.includes("/login") || url.includes("/api/auth")) {
+        return `${baseUrl}/dashboard`
+      }
+      if (url.startsWith("/")) return `${baseUrl}${url}`
+      if (new URL(url).origin === baseUrl) return url
+      return `${baseUrl}/dashboard`
     },
   },
 }
